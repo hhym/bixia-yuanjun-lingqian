@@ -165,5 +165,8 @@
     }
   ],
   "seal": "碧霞",
-  "seal_simplified": "碧霞"
+  "seal_simplified": "碧霞",
+  "order": 2,
+  "short": "红门宫",
+  "short_simplified": "红门宫"
 }

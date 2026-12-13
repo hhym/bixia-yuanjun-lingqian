@@ -7419,5 +7419,8 @@
     }
   ],
   "seal": "觀音",
-  "seal_simplified": "观音"
+  "seal_simplified": "观音",
+  "order": 3,
+  "short": "观音",
+  "short_simplified": "观音"
 }

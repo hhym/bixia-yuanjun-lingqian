@@ -16,7 +16,7 @@ PLACEHOLDER = "/*__BUNDLE__*/"
 
 
 def load_series():
-    series = []
+    loaded = []
     for path in sorted((DATA / "series").glob("*.json")):
         with path.open(encoding="utf-8") as fh:
             obj = json.load(fh)
@@ -24,11 +24,13 @@ def load_series():
             sys.exit(f"schema 不符: {path}")
         if not obj.get("entries"):
             sys.exit(f"签谱无 entries: {path}")
-        series.append(obj)
+        loaded.append(obj)
+    loaded.sort(key=lambda o: (o.get("order", 99), o["id"]))
+    for obj in loaded:
         print(f"  + {obj['id']}: {len(obj['entries'])} 签")
-    if not series:
+    if not loaded:
         sys.exit("data/series 下没有签谱")
-    return series
+    return loaded
 
 
 def load_sources():

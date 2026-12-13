@@ -114,6 +114,9 @@ section.view.active{display:block}
   font-size:19px;font-family:"Kaiti SC",KaiTi,STKaiti,"Noto Serif SC",serif;
 }
 .vertical span{writing-mode:vertical-rl;text-orientation:upright;letter-spacing:5px;line-height:1.55}
+.poem-h{margin:20px auto 6px;text-align:center;font-family:"Kaiti SC",KaiTi,STKaiti,"Noto Serif SC",serif;
+  font-size:18px;line-height:2.15;letter-spacing:2px;color:#332e28}
+.poem-h div{white-space:nowrap}
 .block-title{font-size:12px;letter-spacing:3px;color:var(--gold);margin:20px 0 6px;display:flex;align-items:center;gap:8px}
 .block-title:before{content:"";width:14px;height:1px;background:var(--gold)}
 p.body-text{margin:0;font-size:14.5px;line-height:2;color:#3d372f;text-align:justify}
@@ -326,6 +329,8 @@ const BUNDLE = /*__BUNDLE__*/;
     const poem = useTraditional ? entry.poem : (entry.poem_simplified || entry.poem);
     const expl = useTraditional ? entry.explanation : (entry.explanation_simplified || entry.explanation);
     const meaning = useTraditional ? entry.meaning : (entry.meaning_simplified || entry.meaning);
+    const hexagram = useTraditional ? entry.hexagram : (entry.hexagram_simplified || entry.hexagram);
+    const addendum = useTraditional ? entry.addendum : (entry.addendum_simplified || entry.addendum);
     const gist = useTraditional ? entry.gist : (entry.gist_simplified || entry.gist);
     const tip = useTraditional ? entry.tip : (entry.tip_simplified || entry.tip);
     const hasIntents = Array.isArray(entry.intents) && entry.intents.length > 0;
@@ -335,7 +340,12 @@ const BUNDLE = /*__BUNDLE__*/;
     const tableTitle = hasIntents ? "圣意" : "注曰";
     const src = sources[entry.source];
     const noLabel = entry.no_label || ("第" + entry.no + "签");
-    const poemLines = (poem || []).map(line => '<span>' + esc(line) + '</span>').join("");
+    const plainLens = (poem || []).map(l => l.replace(/[。，、；：？！]/g, "").length);
+    const maxLen = plainLens.length ? Math.max.apply(null, plainLens) : 0;
+    const verticalOK = (poem || []).length <= 6 && maxLen <= 8;
+    const poemHTML = verticalOK
+      ? '<div class="vertical">' + (poem || []).map(line => '<span>' + esc(line) + '</span>').join("") + '</div>'
+      : '<div class="poem-h">' + (poem || []).map(line => '<div>' + esc(line) + '</div>').join("") + '</div>';
     const metaBits = [];
     if (entry.palace) metaBits.push(esc(entry.palace));
     if (entry.allusion) metaBits.push("典故：" + esc(entry.allusion));
@@ -343,10 +353,10 @@ const BUNDLE = /*__BUNDLE__*/;
     return '<article class="slip">' +
       '<div class="slip-head">' +
         '<span class="no">' + esc(noLabel) + '</span>' +
-        '<span class="grade ' + gradeClass(entry.grade) + '">' + esc(entry.grade || "") + '</span>' +
+        (entry.grade ? '<span class="grade ' + gradeClass(entry.grade) + '">' + esc(entry.grade) + '</span>' : '') +
       '</div>' +
       (metaBits.length ? '<p class="allusion">' + metaBits.join("　·　") + '</p>' : '') +
-      '<div class="vertical">' + poemLines + '</div>' +
+      poemHTML +
       (meaning ? '<div class="block-title">诗意</div><p class="body-text">' + esc(meaning) + '</p>' : '') +
       (expl ? '<div class="block-title">解曰</div><p class="body-text">' + esc(expl) + '</p>' : '') +
       (rows.length ?
@@ -354,6 +364,8 @@ const BUNDLE = /*__BUNDLE__*/;
         '<table class="notes"><tbody>' + rows.map(r =>
           '<tr><th>' + esc(r.topic) + '</th><td>' + esc(r.reading) + '</td></tr>').join("") +
         '</tbody></table>' : '') +
+      (hexagram ? '<div class="block-title">此卦</div><p class="body-text">' + esc(hexagram) + '</p>' : '') +
+      (addendum ? '<div class="block-title">又曰</div><p class="body-text">' + esc(addendum) + '</p>' : '') +
       (gist ? '<div class="block-title">白话大意</div><p class="body-text">' + esc(gist) + '</p>' : '') +
       (tip ? '<div class="block-title">提醒</div><p class="body-text">' + esc(tip) + '</p>' : '') +
       (entry.editorial_notes && entry.editorial_notes.length ?
@@ -377,7 +389,7 @@ const BUNDLE = /*__BUNDLE__*/;
       const ext = s.extent || {};
       const tag = ext.total_signs ? (ext.total_signs + "签") : "残卷";
       return '<button data-id="' + esc(s.id) + '" aria-pressed="' + (s.id === current.id) + '">' +
-        esc(t(s, "title")) + '<span class="tag">' + tag + '</span></button>';
+        esc(t(s, "short") || t(s, "title")) + '<span class="tag">' + tag + '</span></button>';
     }).join("");
     $$("#seriesBar button").forEach(function (b) {
       b.addEventListener("click", function () { selectSeries(b.dataset.id); });
@@ -419,7 +431,7 @@ const BUNDLE = /*__BUNDLE__*/;
         "，全谱至少 " + (ext.lowest_known_number || "?") + " 签；其余签文未见公开著录，签筒中暂只 " +
         (current.entries || []).length + " 支签。");
     }
-    parts.push(ext.total_signs ? "签文、等第依所注来源逐条转录，未作改写。" : "签文依学术著录移录，异文存疑处见「校记」。");
+    parts.push(ext.total_signs ? "签文依所注来源逐条转录，未作改写。" : "签文依学术著录移录，异文存疑处见「校记」。");
     $("#extentNote").innerHTML = parts.join("<br>");
     $("#footText").innerHTML = '签谱：' + esc(t(current, "title")) + '　·　' +
       (current.holders ? esc(t(current, "holders")) : "") +
